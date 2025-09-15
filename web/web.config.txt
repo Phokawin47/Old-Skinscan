@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<configuration>
+  <system.webServer>
+    <rewrite>
+      <rules>
+        <!-- Inbound: /api/* -> 127.0.0.1:8000/*  (ตัด /api ออก) -->
+        <rule name="API Reverse Proxy" stopProcessing="true">
+          <match url="^api/(.*)" />
+          <action type="Rewrite" url="http://127.0.0.1:8000/{R:1}" logRewrittenUrl="true" />
+        </rule>
+      </rules>
+      <!-- (ถ้าจะให้ /api/docs แสดงได้สวย ๆ ไม่โดน 404 จาก redirect) -->
+      <outboundRules>
+        <rule name="Fix redirect Location - relative path" preCondition="IsRedirect">
+          <match serverVariable="RESPONSE_Location" pattern="^/(.*)" />
+          <action type="Rewrite" value="/api/{R:1}" />
+        </rule>
+        <rule name="Fix redirect Location - absolute backend" preCondition="IsRedirect">
+          <match serverVariable="RESPONSE_Location" pattern="^https?://127\.0\.0\.1:8000/(.*)" />
+          <action type="Rewrite" value="https://{HTTP_HOST}/api/{R:1}" />
+        </rule>
+        <preConditions>
+          <preCondition name="IsRedirect">
+            <add input="{RESPONSE_STATUS}" pattern="3\d\d" />
+          </preCondition>
+        </preConditions>
+      </outboundRules>
+    </rewrite>
+  </system.webServer>
+</configuration>
